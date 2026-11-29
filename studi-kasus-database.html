@@ -872,12 +872,8 @@ class Component extends DCLogic {
   enqueue(el) {
     if (this.built.has(el) || this.queued.has(el)) return;
     this.queued.add(el);
-    const media = !!el.querySelector('img,svg,[data-paper],[data-pipe]');
-    const g = this.div(`border:1px solid rgba(76,141,255,.5);background:${media ? 'repeating-linear-gradient(45deg,rgba(76,141,255,.10) 0 1px,transparent 1px 10px)' : 'rgba(76,141,255,.07)'};opacity:0`,
-      `<span style="position:absolute;left:4px;top:3px;font:500 9px 'JetBrains Mono',monospace;color:rgba(141,181,255,.85);letter-spacing:.04em;white-space:nowrap">${el.dataset.build}</span>`);
-    this.place(g, this.rect(el));
-    g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: 'forwards' });
-    this.ghosts.set(el, g); this.queue.push(el);
+    // tanpa kotak blueprint: elemen baru terlihat saat agen tiba dan membangunnya
+    this.queue.push(el);
   }
 
   box(a, r, label, dashed) {
@@ -901,8 +897,8 @@ class Component extends DCLogic {
   // Menu, hero, dan teks berjalan tetap cepat; tempo baca mulai dari bagian isi pertama.
   cepatBaca(el) { return !!el.closest('header,[data-screen-label="Hero"],[data-build="marquee"]'); }
   teksBaca(el) { return (el.innerText || '').replace(/\s+/g, ' ').trim().length; }
-  durBaca(el) { const n = this.teksBaca(el); return n ? Math.max(500, Math.min(1950, 240 + n * 10.5)) : 825; }
-  jedaBaca(el) { const n = this.teksBaca(el); return n ? Math.max(170, Math.min(1200, n * 8)) : 375; }
+  durBaca(el) { const n = this.teksBaca(el); return n ? Math.max(400, Math.min(1550, 190 + n * 8.4)) : 660; }
+  jedaBaca(el) { const n = this.teksBaca(el); return n ? Math.max(140, Math.min(950, n * 6.4)) : 300; }
 
   startWork(a) {
     const el = a.task, r = this.rect(el);
