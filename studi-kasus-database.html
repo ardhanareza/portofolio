@@ -825,9 +825,9 @@ class Component extends DCLogic {
     this.mouse = { x: 0, y: 0, t: 0 };
     this.onMove = e => { const R = this.root.getBoundingClientRect(); this.mouse = { x: e.clientX - R.left, y: e.clientY - R.top, t: performance.now() }; };
     this.onResize = () => this.ghosts.forEach((g, el) => this.place(g, this.rect(el)));
-    this.stopFollow = () => { this.follow = false; };
+    this.stopFollow = () => { this.follow = false; this.baca = false; };
     addEventListener('pointermove', this.onMove); addEventListener('resize', this.onResize);
-    ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, this.stopFollow, { passive: true }));
+    ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(ev => addEventListener(ev, this.stopFollow, { passive: true }));
     root.querySelectorAll(this.FX).forEach(el => this.prime(el));
     this.makeAgents();
     this.lastInspect = 0; this.lastSync = 0;
@@ -866,7 +866,7 @@ class Component extends DCLogic {
   observe() {
     this.order = this.els.filter(el => !this.built.has(el)).map(el => ({ el, r: this.rect(el) }))
       .sort((a, b) => (Math.abs(a.r.y - b.r.y) < 12 ? a.r.x - b.r.x : a.r.y - b.r.y)).map(o => o.el);
-    this.pending = this.order.slice(); this.follow = this.order.length > 0; this.lastAssign = 0;
+    this.pending = this.order.slice(); this.follow = this.order.length > 0; this.baca = this.follow; this.lastAssign = 0;
   }
 
   enqueue(el) {
@@ -897,14 +897,19 @@ class Component extends DCLogic {
     this.queue.shift(); a.state = 'travel'; a.task = el; return true;
   }
 
+  // mode baca: satu elemen dibangun pada satu waktu, tempo mengikuti panjang isinya (menu di header tetap cepat)
+  teksBaca(el) { return (el.innerText || '').replace(/\s+/g, ' ').trim().length; }
+  durBaca(el) { const n = this.teksBaca(el); return n ? Math.max(650, Math.min(2600, 320 + n * 14)) : 1100; }
+  jedaBaca(el) { const n = this.teksBaca(el); return n ? Math.max(220, Math.min(1600, n * 11)) : 500; }
+
   startWork(a) {
     const el = a.task, r = this.rect(el);
     a.state = 'work'; a.r = r; a.workStart = performance.now();
-    a.dur = Math.max(420, Math.min(1100, r.w * 0.9)) * this.speed;
+    a.dur = this.baca && !el.closest('header') ? this.durBaca(el) : Math.max(420, Math.min(1100, r.w * 0.9)) * this.speed;
     a.boxEl = this.box(a, r, el.dataset.build);
     el.style.clipPath = '';
     el.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], { duration: a.dur, easing: 'cubic-bezier(.65,0,.35,1)' }).onfinish = () => {
-      this.built.add(el); this.queued.delete(el);
+      this.built.add(el); this.queued.delete(el); if (this.baca && !el.closest('header')) this.nextAt = performance.now() + this.jedaBaca(el);
       this.enterTree(el, true);
       const g = this.ghosts.get(el); if (g) { this.fadeOut(g, 200); this.ghosts.delete(el); }
       const b = a.boxEl; this.later(() => this.fadeOut(b), 280 * this.speed);
@@ -922,12 +927,12 @@ class Component extends DCLogic {
 
   liveStep(now, dt) {
     while (this.pending.length && this.queue.length < 6) this.enqueue(this.pending.shift());
-    if (now - this.lastAssign > 90 * this.speed) { const a = this.agents.find(a => a.state === 'idle'); if (a && this.assign(a)) this.lastAssign = now; }
+    if ((this.baca && !(this.queue[0] && this.queue[0].closest('header')) ? now > (this.nextAt || 0) && !this.agents.some(x => x.state === 'travel' || x.state === 'work') : now - this.lastAssign > 90 * this.speed)) { const a = this.agents.find(a => a.state === 'idle'); if (a && this.assign(a)) this.lastAssign = now; }
     const front = this.order.find(el => !this.built.has(el));
     if (!front) { this.follow = false; return; }
     if (this.follow) {
       const d = front.getBoundingClientRect().top - innerHeight * 0.42, maxY = document.documentElement.scrollHeight - innerHeight;
-      if (d > 2 && scrollY < maxY) scrollTo({ top: Math.min(maxY, scrollY + Math.min(d * 0.05 * dt, 14 * dt / this.speed)), behavior: 'instant' });
+      if (d > 2 && scrollY < maxY) scrollTo({ top: Math.min(maxY, scrollY + Math.min(d * (this.baca ? 0.035 : 0.05) * dt, (this.baca ? 6 : 14) * dt / this.speed)), behavior: 'instant' });
     }
   }
 
@@ -1013,7 +1018,7 @@ class Component extends DCLogic {
     removeEventListener('scroll', this.onScroll);
     this.io && this.io.disconnect();
     cancelAnimationFrame(this.raf);
-    if (this.onMove) { removeEventListener('pointermove', this.onMove); removeEventListener('resize', this.onResize); ['wheel', 'touchstart', 'keydown'].forEach(ev => removeEventListener(ev, this.stopFollow)); }
+    if (this.onMove) { removeEventListener('pointermove', this.onMove); removeEventListener('resize', this.onResize); ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(ev => removeEventListener(ev, this.stopFollow)); }
     (this.els || []).forEach(el => { el.getAnimations().forEach(a => a.cancel()); el.style.clipPath = ''; });
     if (this.layer) this.layer.innerHTML = '';
     this.timers.forEach(clearTimeout); this.intervals.forEach(clearInterval);
