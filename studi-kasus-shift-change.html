@@ -949,8 +949,8 @@ class Component extends DCLogic {
 
   // mode baca: satu elemen dibangun pada satu waktu, tempo mengikuti panjang isinya (menu di header tetap cepat)
   teksBaca(el) { return (el.innerText || '').replace(/\s+/g, ' ').trim().length; }
-  durBaca(el) { const n = this.teksBaca(el); return n ? Math.max(650, Math.min(2600, 320 + n * 14)) : 1100; }
-  jedaBaca(el) { const n = this.teksBaca(el); return n ? Math.max(220, Math.min(1600, n * 11)) : 500; }
+  durBaca(el) { const n = this.teksBaca(el); return n ? Math.max(500, Math.min(1950, 240 + n * 10.5)) : 825; }
+  jedaBaca(el) { const n = this.teksBaca(el); return n ? Math.max(170, Math.min(1200, n * 8)) : 375; }
 
   startWork(a) {
     const el = a.task, r = this.rect(el);
@@ -981,7 +981,7 @@ class Component extends DCLogic {
     if (!front) { this.follow = false; return; }
     if (this.follow) {
       const d = front.getBoundingClientRect().top - innerHeight * 0.42, maxY = document.documentElement.scrollHeight - innerHeight;
-      if (d > 2 && scrollY < maxY) scrollTo({ top: Math.min(maxY, scrollY + Math.min(d * (this.baca ? 0.035 : 0.05) * dt, (this.baca ? 6 : 14) * dt / this.speed)), behavior: 'instant' });
+      if (d > 2 && scrollY < maxY) scrollTo({ top: Math.min(maxY, scrollY + Math.min(d * (this.baca ? 0.045 : 0.05) * dt, (this.baca ? 8 : 14) * dt / this.speed)), behavior: 'instant' });
     }
   }
 
