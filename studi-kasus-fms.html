@@ -1350,7 +1350,9 @@ class Component extends DCLogic {
     this.queue.shift(); a.state = 'travel'; a.task = el; return true;
   }
 
-  // mode baca: satu elemen dibangun pada satu waktu, tempo mengikuti panjang isinya (menu di header tetap cepat)
+  // mode baca: satu elemen dibangun pada satu waktu, tempo mengikuti panjang isinya.
+  // Menu, hero, dan teks berjalan tetap cepat; tempo baca mulai dari bagian isi pertama.
+  cepatBaca(el) { return !!el.closest('header,[data-screen-label="Hero"],[data-build="marquee"]'); }
   teksBaca(el) { return (el.innerText || '').replace(/\s+/g, ' ').trim().length; }
   durBaca(el) { const n = this.teksBaca(el); return n ? Math.max(500, Math.min(1950, 240 + n * 10.5)) : 825; }
   jedaBaca(el) { const n = this.teksBaca(el); return n ? Math.max(170, Math.min(1200, n * 8)) : 375; }
@@ -1358,11 +1360,11 @@ class Component extends DCLogic {
   startWork(a) {
     const el = a.task, r = this.rect(el);
     a.state = 'work'; a.r = r; a.workStart = performance.now();
-    a.dur = this.baca && !el.closest('header') ? this.durBaca(el) : Math.max(420, Math.min(1100, r.w * 0.9)) * this.speed;
+    a.dur = this.baca && !this.cepatBaca(el) ? this.durBaca(el) : Math.max(420, Math.min(1100, r.w * 0.9)) * this.speed;
     a.boxEl = this.box(a, r, el.dataset.build);
     el.style.clipPath = '';
     el.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], { duration: a.dur, easing: 'cubic-bezier(.65,0,.35,1)' }).onfinish = () => {
-      this.built.add(el); this.queued.delete(el); if (this.baca && !el.closest('header')) this.nextAt = performance.now() + this.jedaBaca(el); this.enterTree(el, true);
+      this.built.add(el); this.queued.delete(el); if (this.baca && !this.cepatBaca(el)) this.nextAt = performance.now() + this.jedaBaca(el); this.enterTree(el, true);
       const g = this.ghosts.get(el); if (g) { this.fadeOut(g, 200); this.ghosts.delete(el); }
       const b = a.boxEl; this.later(() => this.fadeOut(b), 280 * this.speed);
       a.state = 'idle'; a.task = null; a.wanderT = 0;
@@ -1379,7 +1381,7 @@ class Component extends DCLogic {
 
   liveStep(now, dt) {
     while (this.pending.length && this.queue.length < 6) this.enqueue(this.pending.shift());
-    if ((this.baca && !(this.queue[0] && this.queue[0].closest('header')) ? now > (this.nextAt || 0) && !this.agents.some(x => x.state === 'travel' || x.state === 'work') : now - this.lastAssign > 90 * this.speed)) { const a = this.agents.find(a => a.state === 'idle'); if (a && this.assign(a)) this.lastAssign = now; }
+    if ((this.baca && !(this.queue[0] && this.cepatBaca(this.queue[0])) ? now > (this.nextAt || 0) && !this.agents.some(x => x.state === 'travel' || x.state === 'work') : now - this.lastAssign > 90 * this.speed)) { const a = this.agents.find(a => a.state === 'idle'); if (a && this.assign(a)) this.lastAssign = now; }
     const front = this.order.find(el => !this.built.has(el));
     if (!front) { this.follow = false; return; }
     if (this.follow) {
