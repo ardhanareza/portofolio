@@ -769,6 +769,8 @@ const bacaLang = () => { const u = new URLSearchParams(location.search).get('lan
   try { const s = localStorage.getItem('lang'); if (s === 'id' || s === 'en') return s; } catch (e) {}
   return (navigator.language || 'en').toLowerCase().startsWith('id') ? 'id' : 'en'; };
 const GERAK_MIN = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Alamat Worker console admin (folder worker/). Kosong = fitur ?untuk=kode nonaktif.
+const API_PERSONAL = '';
 class Component extends DCLogic {
   state = { lang: bacaLang(), loading: !this.props.skipIntro && !GERAK_MIN, scanPct: 0, built: 0, total: 0, status: 'Scanning', paused: false, hidden: GERAK_MIN, menuOpen: false, open: 0, sent: false };
   rootRef = React.createRef(); layerRef = React.createRef(); loaderRef = React.createRef(); marqueeRef = React.createRef();
@@ -810,6 +812,7 @@ class Component extends DCLogic {
       this.io = new IntersectionObserver(es => { es.forEach(e => { if (e.isIntersecting) this.kartuTerlihat.add(e.target); }); this.cekKartu(); }, { threshold: 0.3 });
       this.kartu.forEach(k => this.io.observe(k));
     }
+    this.muatPersonal();
     this.setState({ total: this.els.length, built: this.built.size });
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.tick);
@@ -1078,6 +1081,31 @@ class Component extends DCLogic {
     if (l) l.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }).onfinish = done; else done();
   }
 
+  // ?untuk=kode -> versi portofolio yang disesuaikan dengan lowongan (disetujui admin lewat console)
+  async muatPersonal() {
+    const kode = new URLSearchParams(location.search).get('untuk');
+    if (!API_PERSONAL || !kode || !/^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/.test(kode)) return;
+    try {
+      const r = await fetch(`${API_PERSONAL.replace(/\/$/, '')}/p/${kode}`);
+      if (!r.ok) return;
+      const d = await r.json(), t = {};
+      for (const L of ['en', 'id']) {
+        const o = {}, x = d[L] || {};
+        if (x.headline) o.eyebrow = x.headline;
+        if (x.summary) o.summary = x.summary;
+        if (d.tampilkanUntuk && (d.posisi || d.perusahaan)) o.status = (L === 'id' ? 'Disiapkan untuk ' : 'Prepared for ') + [d.posisi, d.perusahaan].filter(Boolean).join(', ');
+        t[L] = o;
+      }
+      (d.urutan || []).forEach((id, i) => {
+        const kartu = /^[a-z]+$/.test(id) && this.root.querySelector(`[data-build="card.${id}"]`);
+        const item = kartu && kartu.closest('.proyek-item'); if (!item) return;
+        item.style.order = String(i + 1);
+        const no = item.querySelector('[data-build^="num."]'); if (no && no.firstChild) no.firstChild.nodeValue = String(i + 1).padStart(2, '0');
+      });
+      this.setState({ tailor: t });
+    } catch (e) { /* gagal memuat: tampilkan portofolio biasa */ }
+  }
+
   cekKartu() {
     (this.kartu || []).forEach(k => { if (!k.classList.contains('tampil') && this.built.has(k) && this.kartuTerlihat.has(k)) { k.classList.add('tampil'); this.io && this.io.unobserve(k); } });
   }
@@ -1105,7 +1133,7 @@ class Component extends DCLogic {
   gantiLang(l) { try { localStorage.setItem('lang', l); } catch (e) {} document.documentElement.lang = l; this.setState({ lang: l }); }
 
   renderVals() {
-    const s = this.state, t = KAMUS[s.lang], n = Math.max(3, Math.min(32, this.props.agentCount ?? 14));
+    const s = this.state, t = s.tailor ? Object.assign({}, KAMUS[s.lang], s.tailor[s.lang]) : KAMUS[s.lang], n = Math.max(3, Math.min(32, this.props.agentCount ?? 14));
     const tog = i => () => this.setState(st => ({ open: st.open === i ? -1 : i }));
     return {
       rootRef: this.rootRef, layerRef: this.layerRef, loaderRef: this.loaderRef, marqueeRef: this.marqueeRef,

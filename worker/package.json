@@ -1,0 +1,15 @@
+{
+  "name": "portofolio-console",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "hash": "node scripts/hash-password.mjs",
+    "test": "node test/uji.mjs"
+  },
+  "devDependencies": {
+    "miniflare": "^4.20251001.0",
+    "wrangler": "^4.40.0"
+  }
+}

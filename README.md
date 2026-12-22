@@ -25,6 +25,9 @@ Website portofolio statis dengan animasi "agen" yang membangun halaman, dengan l
   versi `-diam.svg` yang dimuat otomatis untuk pengunjung dengan setelan "kurangi gerakan".
 - `assets/logo/`: logo PAMA, CoLearn, dan IPB University di daftar Karier & pendidikan, diambil dari situs resmi masing-masing
   (pamapersada.com, colearn.id, ipb.ac.id) dan dipotong menjadi lambang persegi. Merek dagang milik pemiliknya.
+- `worker/`: console admin (Cloudflare Worker + Gemini) untuk menilai kecocokan portofolio dengan lowongan dan membuat
+  tautan portofolio khusus per lowongan (`?untuk=kode`). Panduan deploy di `worker/README.md`. Selama `API_PERSONAL`
+  di `index.html` masih kosong, fitur ini nonaktif dan portofolio tampil seperti biasa.
 - `assets/CV-Muhammad-Reza-Ardhana.pdf`: CV untuk tombol "Unduh CV".
 
 Catatan teknis: `index.html` memuat React dan Babel dari unpkg.com saat dibuka, lalu mengompilasi halaman di browser.

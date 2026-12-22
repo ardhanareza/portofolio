@@ -1,0 +1,25 @@
+name = "portofolio-console"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# Halaman console (public/index.html) disajikan dari sini; /api/* dan /p/* ditangani Worker.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/p/*"]
+
+# Penyimpanan tautan personalisasi. Ganti id dengan hasil: npx wrangler kv namespace create PORTO
+[[kv_namespaces]]
+binding = "PORTO"
+id = "GANTI_DENGAN_ID_KV"
+
+[vars]
+# Alamat portofolio publik, dipakai console untuk membuat tautan ?untuk=kode
+PORTFOLIO_URL = "https://ardhanareza.github.io/portofolio/"
+# Model Gemini; ganti bila Google merilis versi baru atau mempensiunkan yang ini
+GEMINI_MODEL = "gemini-2.5-flash"
+
+# Secret (JANGAN ditulis di file ini). Atur dengan:
+#   npx wrangler secret put ADMIN_PASSWORD_HASH   (hasil: npm run hash -- "password-anda")
+#   npx wrangler secret put SESSION_SECRET        (string acak panjang)
+#   npx wrangler secret put GEMINI_API_KEY        (dari Google AI Studio)

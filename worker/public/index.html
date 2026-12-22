@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Console Portofolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{--bg:#0B0C10;--surface:#12141A;--surface2:#171A21;--line:rgba(255,255,255,.1);--line2:rgba(255,255,255,.18);--text:#EDEBE6;--muted:#9A9BA3;--accent:#F2A93B;--accent2:#FFC266;--ok:#3DD6A3;--bad:#FF6B5A;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 'Archivo',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+button,input,textarea{font:inherit;color:inherit}
+.label{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 clamp(16px,3vw,40px)}
+header{display:flex;align-items:center;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}
+.logo{font-stretch:62%;font-weight:900;font-size:22px;text-transform:uppercase;letter-spacing:.01em;display:flex;align-items:center;gap:6px}
+.logo i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:block}
+header .label{margin-left:4px}
+.spacer{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border:1px solid var(--line2);background:var(--surface);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:background .2s,border-color .2s,transform .1s}
+.btn:hover{border-color:var(--accent)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.utama{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.btn.utama:hover{background:var(--accent2)}
+.btn.kecil{padding:7px 11px;font-size:11px}
+.btn[disabled]{opacity:.55;cursor:wait}
+.card{background:var(--surface);border:1px solid var(--line);padding:clamp(18px,2.4vw,28px)}
+input[type=text],input[type=password],textarea{width:100%;background:var(--bg);border:1px solid var(--line2);padding:11px 12px;border-radius:0}
+textarea{resize:vertical;min-height:120px}
+.hitung{font:11px var(--mono);color:var(--muted);text-align:right;margin-top:4px}
+.hitung.lebih{color:var(--bad)}
+.galat{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
+.sembunyi{display:none!important}
+/* login */
+#masuk{min-height:calc(100vh - 80px);display:grid;place-items:center}
+#masuk .card{width:min(100%,400px);display:flex;flex-direction:column;gap:14px}
+#masuk h1{margin:0;font-stretch:62%;font-weight:900;font-size:44px;line-height:.95;text-transform:uppercase}
+/* utama */
+main{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px;padding:28px 0 64px;align-items:start}
+@media (max-width:960px){main{grid-template-columns:1fr}}
+.kolom{display:flex;flex-direction:column;gap:24px}
+.judul{margin:0 0 4px;font-stretch:62%;font-weight:900;font-size:30px;line-height:1;text-transform:uppercase}
+.sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+.drop{border:1px dashed var(--line2);padding:18px;text-align:center;color:var(--muted);cursor:pointer;transition:border-color .2s,background .2s;margin-top:14px}
+.drop.aktif,.drop:hover{border-color:var(--accent);background:rgba(242,169,59,.05)}
+.drop strong{color:var(--text)}
+.berkas{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px;border:1px solid var(--line)}
+.berkas img{width:56px;height:56px;object-fit:cover;background:var(--bg)}
+.berkas div{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aksi{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.memuat{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+.memuat i{width:14px;height:14px;border:2px solid var(--line2);border-top-color:var(--accent);border-radius:50%;animation:putar .8s linear infinite}
+@keyframes putar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.memuat i{animation:none}}
+/* hasil */
+.kosong{color:var(--muted);font-size:14px;border:1px dashed var(--line);padding:28px;text-align:center}
+.skor{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.skor .angka{font-stretch:62%;font-weight:900;font-size:88px;line-height:.85}
+.skor .angka small{font-size:32px;color:var(--muted)}
+.lencana{display:inline-block;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;border:1px solid currentColor}
+.meta{font-size:18px;font-weight:700;line-height:1.3}
+.rinci{display:grid;grid-template-columns:150px minmax(0,1fr) 40px;gap:8px 12px;align-items:center;font-size:13px;margin-top:18px}
+.bar{height:8px;background:rgba(255,255,255,.08)}
+.bar i{display:block;height:100%;background:var(--accent)}
+.rinci .cat{grid-column:1/-1;color:var(--muted);font-size:13px;margin:-2px 0 6px}
+h3{margin:22px 0 8px;font-size:16px}
+ul.daftar{margin:0;padding-left:18px}
+ul.daftar li{margin:4px 0}
+.cocok li b{color:var(--ok);font-weight:600}
+.chip{display:inline-block;border:1px solid var(--line2);padding:5px 10px;font-size:13px;margin:0 6px 6px 0}
+/* editor */
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.dua{grid-template-columns:1fr}}
+.medan{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.urut{list-style:none;margin:0;padding:0;border:1px solid var(--line)}
+.urut li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid var(--line);font-size:14px}
+.urut li:last-child{border-bottom:0}
+.urut .no{font:600 12px var(--mono);color:var(--accent);width:22px}
+.urut .nm{flex:1}
+.cek{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px;cursor:pointer}
+.cek input{margin-top:4px;accent-color:var(--accent)}
+.tautan{display:flex;gap:8px;align-items:center;margin-top:14px;padding:12px;border:1px solid var(--ok);background:rgba(61,214,163,.06)}
+.tautan code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:13px var(--mono)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line2)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.tombol{white-space:nowrap;text-align:right}
+.tabel{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Reza Ardhana<i></i></div><span class="label">Console</span>
+    <div class="spacer"></div>
+    <button id="keluar" class="btn kecil sembunyi" type="button">Keluar</button>
+  </header>
+
+  <section id="masuk" class="sembunyi" aria-labelledby="judul-masuk">
+    <form id="form-masuk" class="card" autocomplete="on">
+      <span class="label">Khusus admin</span>
+      <h1 id="judul-masuk">Masuk ke<br>console.</h1>
+      <label class="label" for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn utama" type="submit">Masuk</button>
+      <div id="galat-masuk" class="galat" role="alert"></div>
+    </form>
+  </section>
+
+  <main id="konsol" class="sembunyi">
+    <div class="kolom">
+      <section class="card" aria-labelledby="j-lowongan">
+        <h2 id="j-lowongan" class="judul">Lowongan</h2>
+        <p class="sub">Tempel deskripsi lowongan, unggah posternya, atau keduanya.</p>
+        <label class="label" for="teks">Deskripsi lowongan</label>
+        <textarea id="teks" rows="9" maxlength="20000" placeholder="Contoh: Dicari Data Analyst. Kualifikasi: SQL, Python, pengalaman di industri tambang…"></textarea>
+        <div id="drop" class="drop" tabindex="0" role="button" aria-label="Unggah poster lowongan">
+          <strong>Unggah poster</strong> atau seret ke sini<br><span style="font-size:13px">PNG, JPG, WEBP, atau PDF · maks sekitar 4,5 MB</span>
+        </div>
+        <input id="berkas" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" class="sembunyi">
+        <div id="info-berkas" class="berkas sembunyi"><img id="pratinjau" alt=""><div id="nama-berkas"></div><button id="hapus-berkas" class="btn kecil" type="button">Hapus</button></div>
+        <div class="aksi">
+          <button id="analisis" class="btn utama" type="button">Analisis kecocokan</button>
+          <div id="memuat" class="memuat sembunyi" aria-live="polite"><i></i>Gemini sedang membaca lowongan…</div>
+        </div>
+        <div id="galat-analisis" class="galat" role="alert"></div>
+      </section>
+
+      <section class="card" aria-labelledby="j-tersimpan">
+        <h2 id="j-tersimpan" class="judul">Tautan tersimpan</h2>
+        <p class="sub">Versi portofolio yang sudah dibuat. Kirim tautannya ke perekrut.</p>
+        <div class="tabel"><table><thead><tr><th>Posisi</th><th>Skor</th><th>Dibuat</th><th></th></tr></thead><tbody id="daftar"></tbody></table></div>
+        <div id="daftar-kosong" class="kosong sembunyi">Belum ada tautan.</div>
+      </section>
+    </div>
+
+    <div class="kolom">
+      <section class="card" aria-labelledby="j-hasil" aria-live="polite">
+        <h2 id="j-hasil" class="judul">Kecocokan</h2>
+        <div id="hasil-kosong" class="kosong">Hasil analisis muncul di sini.</div>
+        <div id="hasil" class="sembunyi">
+          <div class="skor">
+            <div class="angka"><span id="skor">0</span><small>/100</small></div>
+            <div><span id="lencana" class="lencana"></span><div id="meta" class="meta" style="margin-top:8px"></div></div>
+          </div>
+          <p id="ringkas" class="sub" style="margin-top:14px"></p>
+          <div id="rinci" class="rinci"></div>
+          <h3>Yang sudah cocok</h3><ul id="cocok" class="daftar cocok"></ul>
+          <h3>Kekurangan</h3><ul id="kurang" class="daftar"></ul>
+          <h3>Saran</h3><ul id="saran" class="daftar"></ul>
+          <h3>Keterampilan yang ditonjolkan</h3><div id="chip"></div>
+        </div>
+      </section>
+
+      <section id="editor" class="card sembunyi" aria-labelledby="j-editor">
+        <h2 id="j-editor" class="judul">Personalisasi</h2>
+        <p class="sub">Periksa dan sunting dulu. Yang disimpan inilah yang dilihat perekrut.</p>
+        <div class="dua">
+          <div class="medan"><label class="label" for="e-posisi">Posisi</label><input id="e-posisi" type="text" maxlength="120"></div>
+          <div class="medan"><label class="label" for="e-perusahaan">Perusahaan</label><input id="e-perusahaan" type="text" maxlength="120"></div>
+        </div>
+        <div class="dua">
+          <div class="medan"><label class="label" for="e-hen">Headline (EN)</label><input id="e-hen" type="text" maxlength="60" data-maks="60"><div class="hitung"></div></div>
+          <div class="medan"><label class="label" for="e-hid">Headline (ID)</label><input id="e-hid" type="text" maxlength="60" data-maks="60"><div class="hitung"></div></div>
+        </div>
+        <div class="dua">
+          <div class="medan"><label class="label" for="e-sen">Ringkasan (EN)</label><textarea id="e-sen" rows="4" maxlength="240" data-maks="240"></textarea><div class="hitung"></div></div>
+          <div class="medan"><label class="label" for="e-sid">Ringkasan (ID)</label><textarea id="e-sid" rows="4" maxlength="240" data-maks="240"></textarea><div class="hitung"></div></div>
+        </div>
+        <div class="medan"><span class="label">Urutan proyek</span><ul id="urut" class="urut"></ul><div id="alasan" class="sub" style="margin:6px 0 0"></div></div>
+        <label class="cek"><input id="e-untuk" type="checkbox" checked><span>Tampilkan “Disiapkan untuk posisi, perusahaan” di bagian atas portofolio (layar desktop)</span></label>
+        <div class="medan"><label class="label" for="e-kode">Kode tautan (opsional)</label><input id="e-kode" type="text" maxlength="60" placeholder="dibuat otomatis, misalnya pt-contoh-data-analyst-k3f9"></div>
+        <div class="aksi"><button id="simpan" class="btn utama" type="button">Simpan &amp; buat tautan</button></div>
+        <div id="galat-simpan" class="galat" role="alert"></div>
+        <div id="hasil-tautan" class="tautan sembunyi"><code id="tautan"></code><button class="btn kecil" type="button" data-salin>Salin</button><a id="buka-tautan" class="btn kecil" target="_blank" rel="noopener">Buka</a></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+const PROYEK = { database: "Desain ulang database & validasi", dispatcher: "Pemantauan kinerja dispatcher", shift: "Penjadwalan change shift otomatis", mttr: "Pemantauan perawatan FMS", simulation: "Alat simulasi produksi" };
+const $ = id => document.getElementById(id);
+let portofolio = "", berkas = null, hasil = null, urutan = [];
+
+async function api(jalur, opsi = {}) {
+  const r = await fetch(jalur, { credentials: "same-origin", ...opsi, headers: { "Content-Type": "application/json", ...(opsi.headers || {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && jalur !== "/api/login") { tampil(false); throw new Error("Sesi berakhir, silakan masuk lagi."); }
+  if (!r.ok) throw new Error(d.galat || `Gagal (${r.status})`);
+  return d;
+}
+const el = (tag, teks, cls) => { const e = document.createElement(tag); if (teks != null) e.textContent = teks; if (cls) e.className = cls; return e; };
+const isiDaftar = (ul, items, fn) => { ul.replaceChildren(...(items.length ? items.map(fn) : [el("li", "—")])); };
+
+function tampil(masuk) {
+  $("masuk").classList.toggle("sembunyi", masuk); $("konsol").classList.toggle("sembunyi", !masuk); $("keluar").classList.toggle("sembunyi", !masuk);
+  if (masuk) muatDaftar(); else setTimeout(() => $("password").focus(), 50);
+}
+
+$("form-masuk").addEventListener("submit", async e => {
+  e.preventDefault(); $("galat-masuk").textContent = "";
+  const b = e.submitter; b.disabled = true;
+  try { await api("/api/login", { method: "POST", body: JSON.stringify({ password: $("password").value }) }); $("password").value = ""; tampil(true); }
+  catch (err) { $("galat-masuk").textContent = err.message; }
+  finally { b.disabled = false; }
+});
+$("keluar").addEventListener("click", async () => { await api("/api/logout", { method: "POST", body: "{}" }).catch(() => {}); tampil(false); });
+
+// ---------- berkas poster ----------
+const MAKS = 4.5 * 1024 * 1024;
+async function kecilkan(file) { // gambar besar diperkecil di browser agar muat batas server
+  if (!file.type.startsWith("image/") || file.size <= MAKS) return file;
+  const img = await createImageBitmap(file); const s = Math.min(1, 2000 / Math.max(img.width, img.height));
+  const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * s), height: Math.round(img.height * s) });
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise(res => c.toBlob(b => res(new File([b], file.name.replace(/\.\w+$/, ".jpg"), { type: "image/jpeg" })), "image/jpeg", 0.85));
+}
+async function pilihBerkas(file) {
+  $("galat-analisis").textContent = "";
+  if (!file) return;
+  if (!["image/png", "image/jpeg", "image/webp", "application/pdf"].includes(file.type)) { $("galat-analisis").textContent = "Format harus PNG, JPG, WEBP, atau PDF."; return; }
+  file = await kecilkan(file);
+  if (file.size > MAKS) { $("galat-analisis").textContent = "Berkas terlalu besar (maks sekitar 4,5 MB)."; return; }
+  const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(file); });
+  berkas = { mime: file.type, data, nama: file.name, ukuran: file.size };
+  $("nama-berkas").textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB`;
+  const p = $("pratinjau"); if (file.type.startsWith("image/")) { p.src = URL.createObjectURL(file); p.classList.remove("sembunyi"); } else p.classList.add("sembunyi");
+  $("info-berkas").classList.remove("sembunyi");
+}
+const drop = $("drop");
+drop.addEventListener("click", () => $("berkas").click());
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("berkas").click(); } });
+$("berkas").addEventListener("change", e => pilihBerkas(e.target.files[0]));
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("aktif"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("aktif"); }));
+drop.addEventListener("drop", e => pilihBerkas(e.dataTransfer.files[0]));
+$("hapus-berkas").addEventListener("click", () => { berkas = null; $("berkas").value = ""; $("info-berkas").classList.add("sembunyi"); });
+
+// ---------- analisis ----------
+$("analisis").addEventListener("click", async () => {
+  const teks = $("teks").value.trim(); $("galat-analisis").textContent = "";
+  if (!teks && !berkas) { $("galat-analisis").textContent = "Isi deskripsi lowongan atau unggah posternya dulu."; return; }
+  const b = $("analisis"); b.disabled = true; $("memuat").classList.remove("sembunyi");
+  try {
+    hasil = await api("/api/analisis", { method: "POST", body: JSON.stringify({ teks, berkas: berkas && { mime: berkas.mime, data: berkas.data } }) });
+    tampilHasil(hasil); isiEditor(hasil);
+  } catch (err) { $("galat-analisis").textContent = err.message; }
+  finally { b.disabled = false; $("memuat").classList.add("sembunyi"); }
+});
+
+function tampilHasil(h) {
+  $("hasil-kosong").classList.add("sembunyi"); $("hasil").classList.remove("sembunyi");
+  $("skor").textContent = h.skor;
+  const [teks, warna] = h.skor >= 80 ? ["Sangat cocok", "var(--ok)"] : h.skor >= 60 ? ["Cukup cocok", "var(--accent)"] : ["Kurang cocok", "var(--bad)"];
+  Object.assign($("lencana"), { textContent: teks }); $("lencana").style.color = warna;
+  $("meta").textContent = [h.posisi, h.perusahaan].filter(Boolean).join(" · ") || "Posisi tidak terbaca";
+  $("ringkas").textContent = h.ringkasan_lowongan;
+  $("rinci").replaceChildren(...h.rincian.flatMap(r => {
+    const bar = el("div", null, "bar"); const i = el("i"); i.style.width = r.skor + "%"; bar.append(i);
+    return [el("span", `${r.aspek} (${r.bobot}%)`), bar, el("span", String(r.skor)), el("div", r.catatan, "cat")];
+  }));
+  isiDaftar($("cocok"), h.kecocokan, k => { const li = el("li"); li.append(el("b", k.syarat), document.createTextNode(" — " + k.bukti)); return li; });
+  isiDaftar($("kurang"), h.kekurangan, t => el("li", t));
+  isiDaftar($("saran"), h.saran, t => el("li", t));
+  $("chip").replaceChildren(...h.keterampilan_utama.map(t => el("span", t, "chip")));
+}
+
+// ---------- editor personalisasi ----------
+function hitung(inp) { const box = inp.nextElementSibling; const n = inp.value.length, m = +inp.dataset.maks; box.textContent = `${n}/${m}`; box.classList.toggle("lebih", n > m); }
+document.querySelectorAll("[data-maks]").forEach(i => i.addEventListener("input", () => hitung(i)));
+function isiEditor(h) {
+  const p = h.personalisasi;
+  $("e-posisi").value = h.posisi; $("e-perusahaan").value = h.perusahaan;
+  $("e-hen").value = p.headline_en; $("e-hid").value = p.headline_id; $("e-sen").value = p.summary_en; $("e-sid").value = p.summary_id;
+  document.querySelectorAll("[data-maks]").forEach(hitung);
+  urutan = p.urutan_proyek.slice(); gambarUrut(); $("alasan").textContent = p.alasan_urutan;
+  $("e-kode").value = ""; $("hasil-tautan").classList.add("sembunyi"); $("galat-simpan").textContent = "";
+  $("editor").classList.remove("sembunyi");
+}
+function gambarUrut() {
+  $("urut").replaceChildren(...urutan.map((id, i) => {
+    const li = el("li"); li.append(el("span", String(i + 1).padStart(2, "0"), "no"), el("span", PROYEK[id] || id, "nm"));
+    [["↑", -1, "Naikkan"], ["↓", 1, "Turunkan"]].forEach(([s, d, lbl]) => {
+      const b = el("button", s, "btn kecil"); b.type = "button"; b.setAttribute("aria-label", `${lbl} ${PROYEK[id]}`); b.disabled = (i + d < 0 || i + d >= urutan.length);
+      b.addEventListener("click", () => { [urutan[i], urutan[i + d]] = [urutan[i + d], urutan[i]]; gambarUrut(); }); li.append(b);
+    });
+    return li;
+  }));
+}
+const tautanUntuk = kode => { const u = new URL(portofolio || location.origin); u.searchParams.set("untuk", kode); return u.toString(); };
+$("simpan").addEventListener("click", async () => {
+  $("galat-simpan").textContent = ""; const b = $("simpan"); b.disabled = true;
+  try {
+    const d = await api("/api/profil", { method: "POST", body: JSON.stringify({
+      kode: $("e-kode").value.trim(), posisi: $("e-posisi").value, perusahaan: $("e-perusahaan").value, tampilkanUntuk: $("e-untuk").checked, skor: hasil?.skor,
+      en: { headline: $("e-hen").value, summary: $("e-sen").value }, id: { headline: $("e-hid").value, summary: $("e-sid").value }, urutan }) });
+    const t = tautanUntuk(d.kode); $("tautan").textContent = t; $("buka-tautan").href = t; $("hasil-tautan").classList.remove("sembunyi");
+    muatDaftar();
+  } catch (err) { $("galat-simpan").textContent = err.message; }
+  finally { b.disabled = false; }
+});
+document.addEventListener("click", async e => {
+  const s = e.target.closest("[data-salin]"); if (!s) return;
+  const teks = s.dataset.salin || s.parentElement.querySelector("code").textContent;
+  try { await navigator.clipboard.writeText(teks); s.textContent = "Tersalin"; setTimeout(() => s.textContent = "Salin", 1500); } catch { prompt("Salin tautan ini:", teks); }
+});
+
+// ---------- daftar tautan ----------
+async function muatDaftar() {
+  try {
+    const d = await api("/api/profil"); portofolio = d.portofolio || portofolio;
+    $("daftar-kosong").classList.toggle("sembunyi", d.profil.length > 0);
+    $("daftar").replaceChildren(...d.profil.map(p => {
+      const tr = el("tr"); const t = tautanUntuk(p.kode);
+      const td1 = el("td"); td1.append(el("div", p.posisi || p.kode), el("div", p.perusahaan || "", "label"));
+      const aksi = el("td", null, "tombol");
+      const salin = el("button", "Salin", "btn kecil"); salin.type = "button"; salin.dataset.salin = t;
+      const buka = el("a", "Buka", "btn kecil"); buka.href = t; buka.target = "_blank"; buka.rel = "noopener";
+      const hapus = el("button", "Hapus", "btn kecil"); hapus.type = "button";
+      hapus.addEventListener("click", async () => { if (!confirm(`Hapus tautan untuk ${p.posisi || p.kode}? Perekrut yang membukanya akan melihat portofolio biasa.`)) return; await api(`/api/profil/${encodeURIComponent(p.kode)}`, { method: "DELETE" }); muatDaftar(); });
+      aksi.append(salin, " ", buka, " ", hapus);
+      tr.append(td1, el("td", String(p.skor ?? "—")), el("td", p.dibuat ? new Date(p.dibuat).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "—"), aksi);
+      return tr;
+    }));
+  } catch (err) { $("galat-analisis").textContent = err.message; }
+}
+
+api("/api/sesi").then(d => { portofolio = d.portofolio; tampil(d.masuk); }).catch(() => tampil(false));
+</script>
+</body>
+</html>
