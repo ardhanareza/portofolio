@@ -9,8 +9,8 @@ const PASSWORD = "password-uji-yang-panjang";
 async function hashPw(pw) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, k, 256);
-  return `pbkdf2-sha256$100000$${Buffer.from(salt).toString("base64")}$${Buffer.from(new Uint8Array(bits)).toString("base64")}`;
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 20000 }, k, 256);
+  return `pbkdf2-sha256$20000$${Buffer.from(salt).toString("base64")}$${Buffer.from(new Uint8Array(bits)).toString("base64")}`;
 }
 
 let permintaanGemini = null;
@@ -22,17 +22,18 @@ const JAWABAN = {
   personalisasi: { headline_en: "Operational Data Analyst", headline_id: "Analis Data Operasional", summary_en: "SQL and Python on 500+ unit fleet data.", summary_id: "SQL dan Python untuk data armada 500+ unit.", urutan_proyek: ["simulation", "database", "hacker", "database"], alasan_urutan: "Simulasi paling relevan." }
 };
 
-export async function buatMf(opsi = {}) {
+export async function buatMf(opsi = {}, tanpaSecret = false) {
   const halaman = await readFile(new URL("../public/index.html", import.meta.url));
   return new Miniflare({
     modules: true, scriptPath: new URL("../src/index.js", import.meta.url).pathname, modulesRoot: new URL("..", import.meta.url).pathname,
     compatibilityDate: "2025-09-01", kvNamespaces: ["PORTO"], modulesRules: [{ type: "ESModule", include: ["**/*.js"] }],
-    bindings: { ADMIN_PASSWORD_HASH: await hashPw(PASSWORD), SESSION_SECRET: "rahasia-sesi-uji", GEMINI_API_KEY: "kunci-uji", GEMINI_MODEL: "gemini-uji", PORTFOLIO_URL: "https://contoh.github.io/portofolio/" },
+    bindings: { ...(tanpaSecret ? {} : { ADMIN_PASSWORD_HASH: await hashPw(PASSWORD), SESSION_SECRET: "rahasia-sesi-uji" }), GEMINI_API_KEY: "kunci-uji", GEMINI_MODEL: "gemini-uji", PORTFOLIO_URL: "https://contoh.github.io/portofolio/" },
     serviceBindings: { ASSETS: () => new Response(halaman, { headers: { "Content-Type": "text/html; charset=utf-8" } }) },
     outboundService: async req => {
       const u = new URL(req.url);
       if (u.hostname === "generativelanguage.googleapis.com") {
         permintaanGemini = { url: u.pathname, key: req.headers.get("x-goog-api-key"), body: await req.json() };
+        if (JSON.stringify(permintaanGemini.body).includes("PAKSA-429")) return Response.json({ error: { message: "Resource exhausted" } }, { status: 429 });
         return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(JAWABAN) }] } }] });
       }
       return new Response("diblokir di uji", { status: 599 });
@@ -41,6 +42,7 @@ export async function buatMf(opsi = {}) {
   });
 }
 export { PASSWORD };
+export const terakhirGemini = () => permintaanGemini;
 
 async function main() {
   const mf = await buatMf();
@@ -49,11 +51,18 @@ async function main() {
   const post = (p, body, cookie, extra = {}) => f(p, { method: "POST", headers: { "Content-Type": "application/json", Origin: B, ...(cookie ? { Cookie: cookie } : {}), ...extra }, body: JSON.stringify(body) });
   let ok = 0; const uji = async (nama, fn) => { await fn(); ok++; console.log("  lulus:", nama); };
 
+  await uji("sesi.siap false bila secret belum diatur, login ditolak jelas", async () => {
+    const kosong = await buatMf({}, true);
+    const s = await (await kosong.dispatchFetch(B + "/api/sesi")).json(); assert.equal(s.siap, false);
+    const r = await kosong.dispatchFetch(B + "/api/login", { method: "POST", headers: { "Content-Type": "application/json", Origin: B }, body: JSON.stringify({ password: PASSWORD }) });
+    assert.equal(r.status, 500); assert.match((await r.json()).galat, /belum dikonfigurasi/);
+    await kosong.dispose();
+  });
   await uji("halaman console disajikan", async () => { const r = await f("/"); assert.equal(r.status, 200); assert.match(await r.text(), /<html/i); });
   await uji("API admin menolak tanpa login", async () => {
     assert.equal((await post("/api/analisis", { teks: "x" })).status, 401);
     assert.equal((await f("/api/profil")).status, 401);
-    const s = await (await f("/api/sesi")).json(); assert.equal(s.masuk, false);
+    const s = await (await f("/api/sesi")).json(); assert.equal(s.masuk, false); assert.equal(s.siap, true);
   });
   await uji("password salah ditolak", async () => { assert.equal((await post("/api/login", { password: "salah" })).status, 401); });
   let cookie;
@@ -80,9 +89,14 @@ async function main() {
     assert.equal(h.skor, 100, "skor dibatasi 0-100");
     assert.deepEqual(h.personalisasi.urutan_proyek, ["simulation", "database", "dispatcher", "shift", "mttr"], "id asing dibuang, sisanya dilengkapi");
   });
+  await uji("kuota Gemini habis -> 429 dengan pesan yang jelas", async () => {
+    const r = await post("/api/analisis", { teks: "PAKSA-429" }, cookie);
+    assert.equal(r.status, 429); assert.match((await r.json()).galat, /Kuota Gemini/);
+  });
   await uji("analisis dengan poster: format dan ukuran divalidasi", async () => {
     assert.equal((await post("/api/analisis", { berkas: { mime: "text/html", data: "PGgxPg==" } }, cookie)).status, 400);
     assert.equal((await post("/api/analisis", {}, cookie)).status, 400);
+    assert.equal((await post("/api/analisis", { berkas: { mime: "application/pdf", data: "A".repeat(2.2 * 1024 * 1024) } }, cookie)).status, 413);
     const r = await post("/api/analisis", { berkas: { mime: "image/png", data: "iVBORw0KGgo=" } }, cookie);
     assert.equal(r.status, 200); assert.equal(permintaanGemini.body.contents[0].parts.at(-1).inlineData.mimeType, "image/png");
   });

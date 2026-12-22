@@ -1,10 +1,10 @@
 # Console admin portofolio
 
 Halaman khusus admin untuk menyesuaikan portofolio dengan lowongan kerja memakai Gemini.
-Berjalan di Cloudflare Workers (gratis). Portofolio publik tetap di GitHub Pages.
+Berjalan di Cloudflare Workers (paket gratis). Portofolio publik tetap di GitHub Pages.
 
-- **Console** (`https://portofolio-console.<akun>.workers.dev/`): login dengan password, tempel deskripsi lowongan
-  atau unggah posternya, lalu Gemini memberi skor kecocokan (0-100) dengan rincian, kekurangan, dan saran,
+- **Console** (`https://portofolio-console.<subdomain>.workers.dev/`): login dengan password, tempel deskripsi
+  lowongan atau unggah posternya, lalu Gemini memberi skor kecocokan (0-100) dengan rincian, kekurangan, dan saran,
   serta draf headline, ringkasan (EN dan ID), dan urutan proyek yang paling relevan.
 - Draf bisa disunting dulu. Setelah disimpan, console memberi tautan seperti
   `https://ardhanareza.github.io/portofolio/?untuk=pt-contoh-data-analyst-k3f9`.
@@ -13,7 +13,8 @@ Berjalan di Cloudflare Workers (gratis). Portofolio publik tetap di GitHub Pages
 
 ## Keamanan
 
-- Password tidak disimpan di mana pun; yang disimpan hanya hash PBKDF2-SHA256 sebagai *secret* Cloudflare.
+- Password tidak disimpan di mana pun. Hash PBKDF2-SHA256-nya dibuat di browser (panel "Pengaturan awal") dan
+  disimpan sebagai *secret* Cloudflare.
 - Sesi: cookie `HttpOnly; Secure; SameSite=Strict`, bertanda tangan HMAC, berlaku 12 jam.
 - Login gagal 8 kali dari satu IP: diblokir 15 menit.
 - API key Gemini hanya ada di Worker, tidak pernah sampai ke browser.
@@ -21,61 +22,45 @@ Berjalan di Cloudflare Workers (gratis). Portofolio publik tetap di GitHub Pages
   `src/profil.js`, dan semua jawaban AI divalidasi ulang di server. Yang tampil ke perekrut hanya teks yang Anda simpan.
 - Endpoint publik `/p/<kode>` hanya memberi posisi, perusahaan, headline, ringkasan, dan urutan proyek (skor dan analisis tidak).
 
-## Deploy (sekali saja)
+## Deploy (sekali saja, semuanya lewat browser)
 
-Butuh: akun Cloudflare (gratis), Node.js 18+, dan API key Gemini dari https://aistudio.google.com/apikey
+1. **API key Gemini:** buka https://aistudio.google.com/apikey, buat API key, simpan dulu.
+2. **Akun Cloudflare:** daftar gratis di https://dash.cloudflare.com/sign-up dan verifikasi email.
+3. **Hubungkan repo:** di dashboard Cloudflare buka **Workers & Pages** → **Create application** →
+   **Import a repository** → GitHub, izinkan akses ke repo `portofolio`, lalu pilih repo itu. Isi:
+   - Project name: `portofolio-console`
+   - Build command: kosongkan
+   - Deploy command: `npx wrangler deploy` (bawaan)
+   - Root directory / Path (di *Advanced settings*): `/worker`
 
-```bash
-cd worker && npm install
-```
+   Klik **Deploy** dan tunggu build selesai (1-2 menit). Penyimpanan KV `PORTO` dibuat otomatis oleh build pertama.
+4. **Buat password:** buka alamat Worker yang muncul. Console menampilkan panel **Pengaturan awal**: isi password
+   (minimal 12 karakter), klik **Buat secret**, lalu salin `ADMIN_PASSWORD_HASH` dan `SESSION_SECRET`.
+5. **Simpan secret:** Worker `portofolio-console` → **Settings** → **Variables and Secrets** → **Add**, Type **Secret**.
+   Tambahkan `ADMIN_PASSWORD_HASH`, `SESSION_SECRET`, dan `GEMINI_API_KEY`, lalu **Deploy**.
+6. Muat ulang console dan masuk dengan password tadi.
+7. Tempel alamat Worker ke `index.html` di root repo, pada baris `const API_PERSONAL = '';`, lalu commit dan push.
+   Setelah itu tautan `?untuk=kode` aktif.
 
-```bash
-npx wrangler login
-```
+Setiap push ke `main` otomatis men-deploy ulang Worker. Opsional: **Settings** → **Build** → *Build watch paths*,
+isi `worker/*` agar perubahan halaman portofolio saja tidak memicu build.
 
-Buat penyimpanan KV, lalu salin `id` yang muncul ke `wrangler.toml` (ganti `GANTI_DENGAN_ID_KV`):
+**Kalau build gagal karena izin KV:** buat KV sendiri di **Storage & Databases** → **KV** → **Create** (nama bebas),
+lalu Worker → **Settings** → **Bindings** → **Add** → *KV namespace*, nama variabel `PORTO`, kemudian ulangi build.
 
-```bash
-npx wrangler kv namespace create PORTO
-```
-
-Atur tiga secret. Untuk password, buat hash-nya dulu (minimal 12 karakter), lalu tempel hasilnya saat diminta:
-
-```bash
-npm run hash -- "password-anda-yang-panjang"
-```
-
-```bash
-npx wrangler secret put ADMIN_PASSWORD_HASH
-```
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-```
-
-```bash
-npx wrangler secret put SESSION_SECRET
-```
-
-```bash
-npx wrangler secret put GEMINI_API_KEY
-```
-
-Deploy:
-
-```bash
-npm run deploy
-```
-
-Wrangler menampilkan alamat Worker, misalnya `https://portofolio-console.nama-akun.workers.dev`.
-Tempel alamat itu ke `index.html` di root repo, pada baris `const API_PERSONAL = '';`, lalu commit dan push.
+**Alternatif lewat terminal** (butuh Node.js 20+): `cd worker && npm install && npx wrangler login && npm run deploy`,
+lalu isi secret dengan `npx wrangler secret put NAMA_SECRET`.
 
 ## Perawatan
 
-- **Ganti password:** jalankan `npm run hash -- "password-baru"` lalu `npx wrangler secret put ADMIN_PASSWORD_HASH`.
-  Untuk mengeluarkan semua sesi yang sedang aktif, ganti juga `SESSION_SECRET`.
-- **Isi portofolio berubah:** samakan `src/profil.js`, karena hanya fakta di file itu yang dipakai AI. Lalu `npm run deploy`.
-- **Model Gemini:** atur `GEMINI_MODEL` di `wrangler.toml` bila Google merilis versi baru atau mempensiunkan yang dipakai.
+- **Ganti password:** buka console → **Buat atau ganti password**, lalu ganti nilai `ADMIN_PASSWORD_HASH` di Cloudflare.
+  Ganti juga `SESSION_SECRET` untuk mengeluarkan semua sesi yang sedang aktif.
+- **Isi portofolio berubah:** samakan `src/profil.js`, karena hanya fakta di file itu yang dipakai AI.
+- **Model Gemini:** `GEMINI_MODEL` di `wrangler.toml`. Pesan "Model ... tidak tersedia" berarti Google sudah
+  mempensiunkannya; ganti ke model Flash terbaru.
+- **Batas paket gratis:** Workers memberi 10 ms CPU per permintaan, jadi hash password memakai 20.000 iterasi dan
+  berkas lowongan maksimal 1,5 MB (gambar dikompres otomatis di browser). Kuota Gemini gratis terbatas per menit dan
+  per hari; batas proyek Anda terlihat di Google AI Studio.
 - **Uji lokal** (tanpa internet dan tanpa API key asli; Gemini diganti respons tiruan): `npm test`.
 
 Catatan privasi: pada kuota gratis Gemini, Google dapat memakai isi permintaan untuk meningkatkan layanannya.

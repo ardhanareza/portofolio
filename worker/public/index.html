@@ -36,7 +36,7 @@ textarea{resize:vertical;min-height:120px}
 .galat{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
 .sembunyi{display:none!important}
 /* login */
-#masuk{min-height:calc(100vh - 80px);display:grid;place-items:center}
+#masuk{min-height:calc(100vh - 80px);display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px 0}
 #masuk .card{width:min(100%,400px);display:flex;flex-direction:column;gap:14px}
 #masuk h1{margin:0;font-stretch:62%;font-weight:900;font-size:44px;line-height:.95;text-transform:uppercase}
 /* utama */
@@ -90,6 +90,10 @@ th{text-align:left;font:500 11px var(--mono);letter-spacing:.08em;text-transform
 td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 td.tombol{white-space:nowrap;text-align:right}
 .tabel{overflow-x:auto}
+.tautan-teks{align-self:flex-start;background:none;border:0;padding:0;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tautan-teks:hover{color:var(--accent)}
+#form-siapkan .tautan{margin-top:0}
+#form-siapkan b{color:var(--text)}
 </style>
 </head>
 <body>
@@ -108,6 +112,28 @@ td.tombol{white-space:nowrap;text-align:right}
       <input id="password" name="password" type="password" autocomplete="current-password" required>
       <button class="btn utama" type="submit">Masuk</button>
       <div id="galat-masuk" class="galat" role="alert"></div>
+      <button id="ke-siapkan" class="tautan-teks" type="button">Buat atau ganti password</button>
+    </form>
+
+    <form id="form-siapkan" class="card sembunyi" autocomplete="off">
+      <span class="label">Pengaturan awal</span>
+      <h1>Siapkan<br>console.</h1>
+      <p class="sub">Password tidak dikirim ke mana pun. Browser ini hanya mengubahnya menjadi kode hash untuk disimpan di Cloudflare.</p>
+      <label class="label" for="pw-baru">Password baru (minimal 12 karakter)</label>
+      <input id="pw-baru" type="password" autocomplete="new-password" required>
+      <label class="label" for="pw-ulang">Ulangi password</label>
+      <input id="pw-ulang" type="password" autocomplete="new-password" required>
+      <button class="btn utama" type="submit">Buat secret</button>
+      <div id="galat-siapkan" class="galat" role="alert"></div>
+      <div id="hasil-siapkan" class="sembunyi" style="display:flex;flex-direction:column;gap:10px">
+        <p class="sub" style="margin:0">Di Cloudflare, buka Worker <b>portofolio-console</b> → Settings → Variables and Secrets → Add. Pilih Type <b>Secret</b>, lalu simpan dua nilai ini (kalau sudah ada, edit nilainya):</p>
+        <span class="label">ADMIN_PASSWORD_HASH</span>
+        <div class="tautan"><code id="o-hash"></code><button class="btn kecil" type="button" data-salin>Salin</button></div>
+        <span class="label">SESSION_SECRET</span>
+        <div class="tautan"><code id="o-rahasia"></code><button class="btn kecil" type="button" data-salin>Salin</button></div>
+        <p class="sub" style="margin:0">Tambahkan juga <b>GEMINI_API_KEY</b> dari Google AI Studio. Setelah ketiganya tersimpan, muat ulang halaman ini dan masuk dengan password tadi.</p>
+      </div>
+      <button id="ke-masuk" class="tautan-teks" type="button">Kembali ke halaman masuk</button>
     </form>
   </section>
 
@@ -119,7 +145,7 @@ td.tombol{white-space:nowrap;text-align:right}
         <label class="label" for="teks">Deskripsi lowongan</label>
         <textarea id="teks" rows="9" maxlength="20000" placeholder="Contoh: Dicari Data Analyst. Kualifikasi: SQL, Python, pengalaman di industri tambang…"></textarea>
         <div id="drop" class="drop" tabindex="0" role="button" aria-label="Unggah poster lowongan">
-          <strong>Unggah poster</strong> atau seret ke sini<br><span style="font-size:13px">PNG, JPG, WEBP, atau PDF · maks sekitar 4,5 MB</span>
+          <strong>Unggah poster</strong> atau seret ke sini<br><span style="font-size:13px">PNG, JPG, WEBP, atau PDF · gambar dikompres otomatis · PDF maks 1,5 MB</span>
         </div>
         <input id="berkas" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" class="sembunyi">
         <div id="info-berkas" class="berkas sembunyi"><img id="pratinjau" alt=""><div id="nama-berkas"></div><button id="hapus-berkas" class="btn kecil" type="button">Hapus</button></div>
@@ -211,13 +237,38 @@ $("form-masuk").addEventListener("submit", async e => {
 });
 $("keluar").addEventListener("click", async () => { await api("/api/logout", { method: "POST", body: "{}" }).catch(() => {}); tampil(false); });
 
+// ---------- pengaturan awal: hash password dibuat di browser, tidak pernah dikirim ----------
+// ponytail: 20.000 iterasi agar verifikasi login < 10 ms CPU (paket gratis); paket berbayar bisa 100.000 (maks Workers)
+const ITERASI = 20000;
+const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+function modeSiapkan(on) {
+  $("form-masuk").classList.toggle("sembunyi", on); $("form-siapkan").classList.toggle("sembunyi", !on);
+  setTimeout(() => $(on ? "pw-baru" : "password").focus(), 50);
+}
+$("ke-siapkan").addEventListener("click", () => modeSiapkan(true));
+$("ke-masuk").addEventListener("click", () => modeSiapkan(false));
+$("form-siapkan").addEventListener("submit", async e => {
+  e.preventDefault(); const galat = $("galat-siapkan"); galat.textContent = "";
+  const pw = $("pw-baru").value;
+  if (pw.length < 12) { galat.textContent = "Password minimal 12 karakter."; return; }
+  if (pw !== $("pw-ulang").value) { galat.textContent = "Kedua password tidak sama."; return; }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const kunci = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ITERASI }, kunci, 256);
+  $("o-hash").textContent = `pbkdf2-sha256$${ITERASI}$${b64(salt)}$${b64(bits)}`;
+  $("o-rahasia").textContent = b64(crypto.getRandomValues(new Uint8Array(32)));
+  $("pw-baru").value = $("pw-ulang").value = "";
+  $("hasil-siapkan").classList.remove("sembunyi");
+});
+
 // ---------- berkas poster ----------
-const MAKS = 4.5 * 1024 * 1024;
-async function kecilkan(file) { // gambar besar diperkecil di browser agar muat batas server
-  if (!file.type.startsWith("image/") || file.size <= MAKS) return file;
+const MAKS = 1.5 * 1024 * 1024; // samakan dengan BATAS_BERKAS di Worker
+async function kecilkan(file) { // gambar diperkecil di browser: hemat CPU Worker (paket gratis 10 ms) dan tetap terbaca
+  if (!file.type.startsWith("image/")) return file;
   const img = await createImageBitmap(file); const s = Math.min(1, 2000 / Math.max(img.width, img.height));
+  if (s === 1 && file.size <= 1024 * 1024) return file;
   const c = Object.assign(document.createElement("canvas"), { width: Math.round(img.width * s), height: Math.round(img.height * s) });
-  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
   return await new Promise(res => c.toBlob(b => res(new File([b], file.name.replace(/\.\w+$/, ".jpg"), { type: "image/jpeg" })), "image/jpeg", 0.85));
 }
 async function pilihBerkas(file) {
@@ -225,7 +276,7 @@ async function pilihBerkas(file) {
   if (!file) return;
   if (!["image/png", "image/jpeg", "image/webp", "application/pdf"].includes(file.type)) { $("galat-analisis").textContent = "Format harus PNG, JPG, WEBP, atau PDF."; return; }
   file = await kecilkan(file);
-  if (file.size > MAKS) { $("galat-analisis").textContent = "Berkas terlalu besar (maks sekitar 4,5 MB)."; return; }
+  if (file.size > MAKS) { $("galat-analisis").textContent = "Berkas terlalu besar (maks 1,5 MB). Untuk PDF besar, unggah tangkapan layarnya."; return; }
   const data = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(file); });
   berkas = { mime: file.type, data, nama: file.name, ukuran: file.size };
   $("nama-berkas").textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB`;
@@ -307,7 +358,7 @@ $("simpan").addEventListener("click", async () => {
 document.addEventListener("click", async e => {
   const s = e.target.closest("[data-salin]"); if (!s) return;
   const teks = s.dataset.salin || s.parentElement.querySelector("code").textContent;
-  try { await navigator.clipboard.writeText(teks); s.textContent = "Tersalin"; setTimeout(() => s.textContent = "Salin", 1500); } catch { prompt("Salin tautan ini:", teks); }
+  try { await navigator.clipboard.writeText(teks); s.textContent = "Tersalin"; setTimeout(() => s.textContent = "Salin", 1500); } catch { prompt("Salin teks ini:", teks); }
 });
 
 // ---------- daftar tautan ----------
@@ -330,7 +381,10 @@ async function muatDaftar() {
   } catch (err) { $("galat-analisis").textContent = err.message; }
 }
 
-api("/api/sesi").then(d => { portofolio = d.portofolio; tampil(d.masuk); }).catch(() => tampil(false));
+api("/api/sesi").then(d => {
+  portofolio = d.portofolio; tampil(d.masuk);
+  if (!d.siap) { modeSiapkan(true); $("ke-masuk").classList.add("sembunyi"); } // secret belum diatur: login belum mungkin
+}).catch(() => tampil(false));
 </script>
 </body>
 </html>

@@ -11,7 +11,7 @@ function samaPersis(a, b) {
   return d === 0;
 }
 
-// format: pbkdf2-sha256$<iterasi>$<salt base64>$<hash base64>  (buat dengan: npm run hash -- "password")
+// format: pbkdf2-sha256$<iterasi>$<salt base64>$<hash base64>  (dibuat oleh panel "Pengaturan awal" di console)
 export async function cekPassword(password, tersimpan) {
   const [algo, iter, salt, hash] = String(tersimpan || "").split("$");
   if (algo !== "pbkdf2-sha256" || !iter || !salt || !hash) return false;

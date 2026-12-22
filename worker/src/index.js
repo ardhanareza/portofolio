@@ -6,8 +6,10 @@ import { cekPassword, buatSesi, cekSesi, cookieSesi, cookieHapus, terlaluBanyak,
 import { analisis, MIME_BERKAS } from "./ai.js";
 import { ID_PROYEK } from "./profil.js";
 
-const BATAS_BODY = 8 * 1024 * 1024;   // permintaan maks 8 MB
-const BATAS_BERKAS = 6 * 1024 * 1024; // poster maks ~4,5 MB (base64 6 MB)
+// ponytail: batas kecil karena paket gratis Workers hanya memberi 10 ms CPU per permintaan,
+// dan JSON.parse + stringify berkas 6 MB saja sudah ±17 ms. Paket berbayar: boleh dinaikkan.
+const BATAS_BODY = 2.5 * 1024 * 1024;
+const BATAS_BERKAS = 2.1 * 1024 * 1024; // base64 ≈ 1,5 MB berkas asli; gambar sudah dikompres di browser
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers } });
@@ -57,7 +59,7 @@ export default {
       }
 
       if (jalur === "/api/sesi" && request.method === "GET")
-        return json({ masuk: await cekSesi(request, env.SESSION_SECRET), portofolio: env.PORTFOLIO_URL || "" });
+        return json({ masuk: await cekSesi(request, env.SESSION_SECRET), siap: !!(env.ADMIN_PASSWORD_HASH && env.SESSION_SECRET), portofolio: env.PORTFOLIO_URL || "" });
 
       if (jalur === "/api/login" && request.method === "POST") {
         if (!env.ADMIN_PASSWORD_HASH || !env.SESSION_SECRET) return galat("Server belum dikonfigurasi (ADMIN_PASSWORD_HASH / SESSION_SECRET)", 500);
@@ -83,7 +85,7 @@ export default {
         let berkas = null;
         if (b.berkas) {
           if (!MIME_BERKAS.includes(b.berkas.mime)) return galat("Format berkas harus PNG, JPG, WEBP, atau PDF", 400);
-          if (typeof b.berkas.data !== "string" || b.berkas.data.length > BATAS_BERKAS) return galat("Berkas terlalu besar (maks sekitar 4,5 MB)", 413);
+          if (typeof b.berkas.data !== "string" || b.berkas.data.length > BATAS_BERKAS) return galat("Berkas terlalu besar (maks 1,5 MB). Untuk PDF besar, unggah tangkapan layarnya.", 413);
           berkas = { mime: b.berkas.mime, data: b.berkas.data };
         }
         if (!teks && !berkas) return galat("Isi deskripsi lowongan atau unggah posternya", 400);
